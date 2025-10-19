@@ -1,0 +1,15 @@
+{
+  "options": {
+    "paths": {
+      "root": ""
+    }
+  },
+  "data": {
+    "auvergne-minutes": {
+      "mbtiles": "auvergne-isochrones-minutes.mbtiles"
+    },
+    "auvergne-seconds": {
+      "mbtiles": "auvergne-isochrones-seconds.mbtiles"
+    }
+  }
+}

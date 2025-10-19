@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auvergne Map - MBTiles with MapLibre</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.0.0/maplibre-gl.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.0.0/maplibre-gl.min.css" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+        }
+        #map {
+            width: 100%;
+            height: 100vh;
+        }
+        .info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            font-size: 14px;
+            z-index: 100;
+        }
+        .info span {
+            font-weight: bold;
+            color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <div class="info">
+        <div>Zoom: <span id="zoomLevel">7</span></div>
+        <div>Layer: <span id="layerInfo">First MBTiles (z6-14)</span></div>
+    </div>
+
+    <script>
+        // Initialize MapLibre map centered on Auvergne
+        const map = new maplibregl.Map({
+            container: 'map',
+            style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+            center: [3.5, 45.5],
+            zoom: 7,
+            pitch: 0,
+            bearing: 0,
+            minZoom: 6,
+            maxZoom: 17
+        });
+
+        map.on('load', function() {
+            // Add first MBTiles source (minutes - up to zoom 14)
+            map.addSource('first-mbtiles', {
+                type: 'vector',
+                url: 'http://localhost:8080/data/auvergne-minutes.json'
+            });
+
+            // Add second MBTiles source (seconds - from zoom 14+)
+            map.addSource('second-mbtiles', {
+                type: 'vector',
+                url: 'http://localhost:8080/data/auvergne-seconds.json'
+            });
+
+            // Add first layer (minutes)
+            map.addLayer({
+                id: 'first-layer',
+                type: 'fill',
+                source: 'first-mbtiles',
+                'source-layer': 'auvergneisochronesall',
+                paint: {
+                    'fill-color': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'value'],
+                        0, '#800026',
+                        60, '#bd0026',
+                        120, '#f03b20',
+                        180, '#fd8d3c',
+                        240, '#feb24c',
+                        300, '#fed976',
+                        360, '#ffeda0',
+                        420, '#ffffcc'
+                    ],
+                    'fill-opacity': 0.7
+                },
+                maxzoom: 11
+            });
+
+            // Add stroke layer matching fill color to hide boundaries
+            map.addLayer({
+                id: 'first-layer-stroke',
+                type: 'line',
+                source: 'first-mbtiles',
+                'source-layer': 'auvergneisochronesall',
+                paint: {
+                    'line-color': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'value'],
+                        0, '#800026',
+                        60, '#bd0026',
+                        120, '#f03b20',
+                        180, '#fd8d3c',
+                        240, '#feb24c',
+                        300, '#fed976',
+                        360, '#ffeda0',
+                        420, '#ffffcc'
+                    ],
+                    'line-width': 0.5,
+                    'line-opacity': 0.7
+                },
+                maxzoom: 11
+            });
+
+            // Add second layer (seconds)
+            map.addLayer({
+                id: 'second-layer',
+                type: 'fill',
+                source: 'second-mbtiles',
+                'source-layer': 'auvergneisochronesall',
+                paint: {
+                    'fill-color': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'value'],
+                        0, '#bd0026',
+                        75, '#f03b20',
+                        150, '#fd8d3c',
+                        225, '#feb24c',
+                        270, '#fed976',
+                        285, '#ffeda0',
+                        300, '#ffffcc'
+                    ],
+                    'fill-opacity': 0.7
+                },
+                minzoom: 11
+            });
+
+            // Add stroke layer matching fill color to hide boundaries (seconds)
+            map.addLayer({
+                id: 'second-layer-stroke',
+                type: 'line',
+                source: 'second-mbtiles',
+                'source-layer': 'auvergneisochronesall',
+                paint: {
+                    'line-color': [
+                        'interpolate',
+                        ['linear'],
+                        ['get', 'value'],
+                        0, '#bd0026',
+                        75, '#f03b20',
+                        150, '#fd8d3c',
+                        225, '#feb24c',
+                        270, '#fed976',
+                        285, '#ffeda0',
+                        300, '#ffffcc'
+                    ],
+                    'line-width': 0.5,
+                    'line-opacity': 0.7
+                },
+                minzoom: 11
+            });
+
+            // Remove layer outline code - no outlines needed
+        });
+
+        // Update zoom level display
+        map.on('zoomend', function() {
+            const zoom = map.getZoom().toFixed(1);
+            document.getElementById('zoomLevel').textContent = zoom;
+
+            const layerText = zoom <= 11 ? 'First MBTiles (z6-11)' : 'Second MBTiles (z11-17)';
+            document.getElementById('layerInfo').textContent = layerText;
+        });
+
+        // Add zoom controls
+        map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+        
+    </script>
+</body>
+</html>
